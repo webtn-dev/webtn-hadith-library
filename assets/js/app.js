@@ -17,6 +17,7 @@
   var FAV_KEY = "webtn_hadith_favorites_v1";
   var DAILY_KEY = "webtn_hadith_daily_v1";
   var LANG_KEY = "webtn_hadith_language_v1";
+  var detailRequestId = 0;
 
   var $ = function(selector){
     return ROOT.querySelector(selector);
@@ -82,12 +83,13 @@
     var url=apiURL(path,params);
     return fetch(url,{method:"GET",headers:{Accept:"application/json"}})
       .then(function(response){
+        if(response.status===204)return null;
         if(!response.ok){
           var error=new Error("HTTP "+response.status);
           error.status=response.status;
           throw error;
         }
-        return response.json();
+        return response.json().catch(function(){throw new Error("Invalid JSON response from HadeethEnc API");});
       });
   }
 
@@ -159,6 +161,7 @@
     state.mode="category";
     state.categoryId=null;
     state.page=1;
+    renderCategories();
     showView("home");
   }
 
@@ -174,7 +177,8 @@
         option.textContent=lang.native;
         select.appendChild(option);
       });
-      var saved=localStorage.getItem(LANG_KEY)||"ar";
+      var saved="ar";
+      try{saved=localStorage.getItem(LANG_KEY)||"ar";}catch(e){}
       if(data.some(function(x){return x.code===saved;})){
         state.language=saved;
       }else{
@@ -458,21 +462,25 @@ function renderCategories(){
   }
 
   function openHadith(id){
-    state.previousView=state.mode==="favorites"?"results":"results";
+    var requestId=++detailRequestId;
     showView("detail");
     state.detail=null;
     setStatus("#hl-detail-content","جاري تحميل تفاصيل الحديث...");
-    fetchJSON("/hadeeths/one/",{
-      id:id,
-      language:state.language
-    }).then(function(data){
-      state.detail=data;
-      renderDetail(data);
-    }).catch(function(error){
-      setStatus("#hl-detail-content",
-        error.status===404?"هذا الحديث غير متاح باللغة المختارة.":"تعذر تحميل تفاصيل الحديث.",
-        true);
-    });
+    fetchJSON("/hadeeths/one/",{id:id,language:state.language})
+      .then(function(data){
+        if(!data)throw new Error("Empty hadeeth response");
+        if(state.language==="ar")return data;
+        return fetchJSON("/hadeeths/one/",{id:id,language:"ar"})
+          .then(function(arabic){if(arabic)data.arabic_details=arabic;return data;})
+          .catch(function(){return data;});
+      }).then(function(data){
+        if(requestId!==detailRequestId)return;
+        state.detail=data;
+        renderDetail(data);
+      }).catch(function(error){
+        if(requestId!==detailRequestId)return;
+        setStatus("#hl-detail-content",error.status===404?"هذا الحديث غير متاح باللغة المختارة.":"تعذر تحميل تفاصيل الحديث.",true);
+      });
   }
 
   function renderDetail(data){
@@ -503,22 +511,24 @@ function renderCategories(){
         '</ul></div>';
     }
 
-    if(Array.isArray(data.words_meanings)&&data.words_meanings.length){
-      html+='<div class="hl-detail-block"><h3><span class="hl-icon">dictionary</span> معاني الكلمات</h3><div class="hl-words">'+
-        data.words_meanings.map(function(word){
+    var arabicDetails=data.arabic_details||{};
+    var wordMeanings=data.words_meanings||data.words_meanings_ar||arabicDetails.words_meanings||[];
+    if(Array.isArray(wordMeanings)&&wordMeanings.length){
+      html+='<div class="hl-detail-block"><h3><span class="hl-icon">dictionary</span> معاني الكلمات'+(state.language!=="ar"?' <small>(بالعربية)</small>':'')+'</h3><div class="hl-words">'+
+        wordMeanings.map(function(word){
           return '<div class="hl-word"><strong>'+escapeHTML(word.word)+'</strong><span>'+escapeHTML(word.meaning)+'</span></div>';
         }).join("")+
         '</div></div>';
     }
 
-    if(data.reference){
-      html+='<div class="hl-detail-block"><h3><span class="hl-icon">library_books</span> المصادر والمراجع</h3><p class="hl-reference">'+escapeHTML(data.reference)+'</p></div>';
+    var referenceText=data.reference||arabicDetails.reference||"";
+    if(referenceText){
+      html+='<div class="hl-detail-block"><h3><span class="hl-icon">library_books</span> المصادر والمراجع'+(state.language!=="ar"?' <small>(بالعربية)</small>':'')+'</h3><p class="hl-reference">'+escapeHTML(referenceText)+'</p></div>';
     }
-
-    if(state.language!=="ar" && (data.hadeeth_ar||data.explanation_ar)){
+    if(state.language!=="ar" && (data.hadeeth_ar||data.explanation_ar||arabicDetails.hadeeth)){
       html+='<div class="hl-detail-block"><h3><span class="hl-icon">translate</span> النص العربي الأصلي</h3>'+
-        (data.hadeeth_ar?'<p>'+escapeHTML(data.hadeeth_ar)+'</p>':'')+
-        (data.explanation_ar?'<p style="margin-top:12px">'+escapeHTML(data.explanation_ar)+'</p>':'')+
+        ((data.hadeeth_ar||arabicDetails.hadeeth)?'<p>'+escapeHTML(data.hadeeth_ar||arabicDetails.hadeeth)+'</p>':'')+
+        ((data.explanation_ar||arabicDetails.explanation)?'<p style="margin-top:12px">'+escapeHTML(data.explanation_ar||arabicDetails.explanation)+'</p>':'')+
         '</div>';
     }
 
@@ -584,8 +594,8 @@ function renderCategories(){
     document.body.appendChild(area);
     area.select();
     try{
-      document.execCommand("copy");
-      toast("تم نسخ النص.");
+      if(document.execCommand("copy"))toast("تم نسخ النص.");
+      else toast("تعذر النسخ تلقائياً.");
     }catch(e){
       toast("تعذر النسخ تلقائياً.");
     }
@@ -594,12 +604,9 @@ function renderCategories(){
 
   function loadDaily(){
     var now=new Date();
-var today=[
-  now.getFullYear(),
-  String(now.getMonth()+1).padStart(2,"0"),
-  String(now.getDate()).padStart(2,"0")
-].join("-");
-    $("#hl-daily-date").textContent=today;
+var today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
+    try{$("#hl-daily-date").textContent=new Intl.DateTimeFormat(state.language||"ar",{dateStyle:"full"}).format(now);}
+    catch(e){$("#hl-daily-date").textContent=today;}
 
     try{
       var cached=JSON.parse(localStorage.getItem(DAILY_KEY)||"null");
@@ -634,9 +641,7 @@ var today=[
       var items=response.data||[];
       if(!items.length)throw new Error("No hadiths");
       var item=items[Math.floor(Math.random()*items.length)];
-      localStorage.setItem(DAILY_KEY,JSON.stringify({
-        date:today,id:item.id,language:state.language
-      }));
+      try{localStorage.setItem(DAILY_KEY,JSON.stringify({date:today,id:item.id,language:state.language}));}catch(e){}
       loadDailyDetails(item.id);
     }).catch(function(){
       setStatus("#hl-daily-content","تعذر تحميل حديث اليوم. يمكنك إعادة المحاولة لاحقاً.",true);
