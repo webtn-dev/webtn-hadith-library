@@ -376,3 +376,9 @@
       #webtn-hadith-library .hl-toolbar-actions{width:100%}
       #webtn-hadith-library .hl-select{flex:1;min-width:0}
     }
+
+/* Accessibility: visible keyboard focus, skip navigation and reduced motion */
+#webtn-hadith-library :focus-visible,.hl-skip-link:focus-visible{outline:3px solid #bd9345!important;outline-offset:3px}
+.hl-skip-link{position:absolute;top:8px;right:8px;z-index:1000000;padding:9px 14px;border-radius:8px;background:#172b4d;color:#fff;transform:translateY(-160%);text-decoration:none;font-weight:700}
+.hl-skip-link:focus{transform:translateY(0)}
+@media(prefers-reduced-motion:reduce){#webtn-hadith-library *,#webtn-hadith-library *::before,#webtn-hadith-library *::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
