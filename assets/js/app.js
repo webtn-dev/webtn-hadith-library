@@ -17,7 +17,7 @@
   var FAV_KEY = "webtn_hadith_favorites_v1";
   var DAILY_KEY = "webtn_hadith_daily_v1";
   var LANG_KEY = "webtn_hadith_language_v1";
-  var detailRequestId = 0;
+  var detailRequestId = 0, categoryRequestId = 0, searchRequestId = 0, dailyRequestId = 0;
 
   var $ = function(selector){
     return ROOT.querySelector(selector);
@@ -245,6 +245,7 @@ function renderCategories(){
 }
 
   function loadCategory(id,title,page){
+    var requestId=++categoryRequestId;
     state.mode="category";
     state.categoryId=String(id);
     state.categoryTitle=title;
@@ -264,6 +265,7 @@ function renderCategories(){
       page:state.page,
       per_page:PER_PAGE
     }).then(function(response){
+      if(requestId!==categoryRequestId)return;
       state.results=Array.isArray(response.data)?response.data:[];
       var meta=response.meta||{};
       state.page=Number(meta.current_page)||state.page;
@@ -274,6 +276,7 @@ function renderCategories(){
       renderResults();
       renderPagination();
     }).catch(function(error){
+      if(requestId!==categoryRequestId)return;
       state.results=[];
       setStatus("#hl-results",
         error.status===404?"لا توجد أحاديث في هذا التصنيف.":"تعذر تحميل الأحاديث. تحقق من اتصالك بالإنترنت ثم أعد المحاولة.",
@@ -282,6 +285,7 @@ function renderCategories(){
   }
 
   function searchHadiths(phrase){
+    var requestId=++searchRequestId;
     phrase=String(phrase||"").trim();
     if(phrase.length<3 || phrase.length>120){
       toast("اكتب عبارة بحث من 3 إلى 120 حرفاً.");
@@ -303,6 +307,7 @@ function renderCategories(){
       language:state.language,
       phrase:phrase
     }).then(function(data){
+      if(requestId!==searchRequestId)return;
       state.results=Array.isArray(data)?data:[];
       state.total=state.results.length;
       state.lastPage=Math.max(1,Math.ceil(state.total/PER_PAGE));
@@ -312,6 +317,7 @@ function renderCategories(){
       renderResults();
       renderPagination();
     }).catch(function(error){
+      if(requestId!==searchRequestId)return;
       state.results=[];
       if(error.status===204 || error.status===404){
         setStatus("#hl-results","لم نعثر على نتائج مطابقة. جرّب كلمات أخرى.");
@@ -463,13 +469,14 @@ function renderCategories(){
 
   function openHadith(id){
     var requestId=++detailRequestId;
+    var requestedLanguage=state.language;
     showView("detail");
     state.detail=null;
     setStatus("#hl-detail-content","جاري تحميل تفاصيل الحديث...");
-    fetchJSON("/hadeeths/one/",{id:id,language:state.language})
+    fetchJSON("/hadeeths/one/",{id:id,language:requestedLanguage})
       .then(function(data){
         if(!data)throw new Error("Empty hadeeth response");
-        if(state.language==="ar")return data;
+        if(requestedLanguage==="ar")return data;
         return fetchJSON("/hadeeths/one/",{id:id,language:"ar"})
           .then(function(arabic){if(arabic)data.arabic_details=arabic;return data;})
           .catch(function(){return data;});
@@ -603,6 +610,8 @@ function renderCategories(){
   }
 
   function loadDaily(){
+    var requestId=++dailyRequestId;
+    var language=state.language;
     var now=new Date();
 var today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now.getDate()).padStart(2,"0")].join("-");
     try{$("#hl-daily-date").textContent=new Intl.DateTimeFormat(state.language||"ar",{dateStyle:"full"}).format(now);}
@@ -611,8 +620,8 @@ var today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now
     try{
       var cached=JSON.parse(localStorage.getItem(DAILY_KEY)||"null");
       if(cached && cached.date===today &&
-   cached.language===state.language && cached.id){
-        loadDailyDetails(cached.id);
+   cached.language===language && cached.id){
+        loadDailyDetails(cached.id,language,requestId);
         return;
       }
     }catch(e){}
@@ -633,27 +642,31 @@ var today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now
     var category=usable[Math.floor(Math.random()*usable.length)];
 
     fetchJSON("/hadeeths/list/",{
-      language:state.language,
+      language:language,
       category_id:category.id,
       page:1,
       per_page:20
     }).then(function(response){
+      if(requestId!==dailyRequestId)return;
       var items=response.data||[];
       if(!items.length)throw new Error("No hadiths");
       var item=items[Math.floor(Math.random()*items.length)];
-      try{localStorage.setItem(DAILY_KEY,JSON.stringify({date:today,id:item.id,language:state.language}));}catch(e){}
-      loadDailyDetails(item.id);
+      try{localStorage.setItem(DAILY_KEY,JSON.stringify({date:today,id:item.id,language:language}));}catch(e){}
+      loadDailyDetails(item.id,language,requestId);
     }).catch(function(){
+      if(requestId!==dailyRequestId)return;
       setStatus("#hl-daily-content","تعذر تحميل حديث اليوم. يمكنك إعادة المحاولة لاحقاً.",true);
     });
   }
 
-  function loadDailyDetails(id){
-    fetchJSON("/hadeeths/one/",{id:id,language:state.language})
+  function loadDailyDetails(id,language,requestId){
+    fetchJSON("/hadeeths/one/",{id:id,language:language})
       .then(function(data){
+        if(requestId!==dailyRequestId)return;
         state.daily=data;
         renderDaily(data);
       }).catch(function(){
+        if(requestId!==dailyRequestId)return;
         setStatus("#hl-daily-content","تعذر تحميل الحديث اليوم.");
       });
   }
@@ -682,6 +695,7 @@ var today=[now.getFullYear(),String(now.getMonth()+1).padStart(2,"0"),String(now
 
   function changeLanguage(language){
     if(language===state.language)return;
+    detailRequestId++;
     state.language=language;
     try{localStorage.setItem(LANG_KEY,language);}catch(e){}
     state.detail=null;
