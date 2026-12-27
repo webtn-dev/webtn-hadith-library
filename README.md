@@ -1,5 +1,7 @@
 # مكتبة الحديث النبوي الشريف | WEBTN Hadith Library
 
+![CI](https://github.com/webtn-dev/webtn-hadith-library/actions/workflows/validate.yml/badge.svg?branch=main)
+
 مكتبة ويب عربية مستقلة ومتجاوبة لتصفح الأحاديث النبوية، وقراءة شروحها وفوائدها ومراجعها، والبحث فيها بلغات متعددة. تعتمد على واجهة HadeethEnc API الرسمية.
 
 ## المزايا
