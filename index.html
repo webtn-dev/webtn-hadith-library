@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="مكتبة الحديث النبوي الشريف: تصفح الأحاديث وشروحها وفوائدها وابحث في موسوعة السنة النبوية.">
+  <meta name="theme-color" content="#172b4d">
+  <title>مكتبة الحديث النبوي الشريف</title>
+  <link rel="stylesheet" href="assets/css/style.css">
+</head>
+<body>
+<div id="webtn-hadith-library" dir="rtl">
+  
+
+  <div class="hl-hero">
+    <div class="hl-hero-content">
+      <div class="hl-eyebrow">موسوعة السنة النبوية</div>
+      <h1>مكتبة الحديث النبوي الشريف</h1>
+      <p>اقرأ الأحاديث النبوية، وتعرّف على شروحها وفوائدها، وابحث في كنوز السنة المطهرة.</p>
+      <form class="hl-hero-search" id="hl-search-form">
+        <input id="hl-search-input" type="search" minlength="3" maxlength="120"
+          placeholder="ابحث عن حديث أو كلمة..." aria-label="البحث في الأحاديث">
+        <button class="hl-btn hl-btn-primary" type="submit">
+          <span class="hl-icon">search</span> بحث في الأحاديث
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <div class="hl-toolbar">
+    <h2 class="hl-toolbar-title">تصفح المكتبة</h2>
+    <div class="hl-toolbar-actions">
+      <select class="hl-select" id="hl-language" aria-label="لغة الأحاديث">
+        <option value="ar">العربية</option>
+      </select>
+      <button class="hl-btn hl-btn-soft" id="hl-favorites-button" type="button">
+        <span class="hl-icon">bookmark</span>
+        المفضلة <span id="hl-fav-count">0</span>
+      </button>
+      <button class="hl-btn hl-btn-light" id="hl-home-button" type="button">
+        <span class="hl-icon">home</span> الرئيسية
+      </button>
+    </div>
+  </div>
+
+  <div class="hl-layout">
+    <aside class="hl-sidebar">
+      <h3 class="hl-side-heading">
+        <span class="hl-icon">category</span> تصنيفات الأحاديث
+      </h3>
+      <div id="hl-categories" class="hl-category-list">
+        <div class="hl-status"><span class="hl-loading"></span><br>جاري تحميل التصنيفات...</div>
+      </div>
+    </aside>
+
+    <main class="hl-main">
+      <div id="hl-home-view">
+        <div class="hl-stats">
+          <div class="hl-stat">
+            <div class="hl-stat-icon"><span class="hl-icon">menu_book</span></div>
+            <div><strong id="hl-stat-categories">—</strong><small>تصنيف متاح</small></div>
+          </div>
+          <div class="hl-stat">
+            <div class="hl-stat-icon"><span class="hl-icon">translate</span></div>
+            <div><strong id="hl-stat-languages">—</strong><small>لغة متاحة</small></div>
+          </div>
+          <div class="hl-stat">
+            <div class="hl-stat-icon"><span class="hl-icon">bookmark</span></div>
+            <div><strong id="hl-stat-favorites">0</strong><small>حديث محفوظ لديك</small></div>
+          </div>
+        </div>
+
+        <section class="hl-daily">
+          <div class="hl-daily-head">
+            <div class="hl-daily-label">
+              <span class="hl-icon">auto_awesome</span> حديث اليوم
+            </div>
+            <span class="hl-daily-meta" id="hl-daily-date"></span>
+          </div>
+          <div id="hl-daily-content">
+            <div class="hl-status"><span class="hl-loading"></span><br>نبحث لك عن حديث اليوم...</div>
+          </div>
+        </section>
+
+        <section class="hl-section">
+          <div class="hl-section-head">
+            <h2>استكشف الأحاديث</h2>
+            <span class="hl-daily-meta">اختر تصنيفاً لعرض أحاديثه</span>
+          </div>
+          <div id="hl-home-results" class="hl-status">
+            اختر أحد التصنيفات من القائمة لبدء التصفح.
+          </div>
+        </section>
+      </div>
+
+      <div id="hl-results-view" class="hl-hidden">
+        <div class="hl-breadcrumb">
+          <button type="button" data-action="home">الرئيسية</button>
+          <span> / </span><span id="hl-current-breadcrumb">الأحاديث</span>
+        </div>
+        <section class="hl-section">
+          <div class="hl-section-head">
+            <h2 id="hl-results-title">الأحاديث</h2>
+            <span id="hl-results-count" class="hl-daily-meta"></span>
+          </div>
+          <div id="hl-results" class="hl-results"></div>
+          <div id="hl-pagination" class="hl-pagination"></div>
+        </section>
+      </div>
+
+      <div id="hl-detail-view" class="hl-hidden">
+        <div class="hl-breadcrumb">
+          <button type="button" data-action="home">الرئيسية</button>
+          <span> / </span><button type="button" data-action="back">العودة للنتائج</button>
+          <span> / </span><span>تفاصيل الحديث</span>
+        </div>
+        <div id="hl-detail-content"></div>
+      </div>
+    </main>
+  </div>
+
+  <div class="hl-credit">
+    المحتوى العلمي مقدّم من
+    <a href="https://hadeethenc.com/ar" target="_blank" rel="noopener noreferrer">موسوعة الأحاديث النبوية</a>.
+    <br>يُرجى الرجوع إلى المصدر الأصلي للتحقق والاستزادة.
+  </div>
+
+  <div id="hl-toast" class="hl-toast hl-hidden" role="status" aria-live="polite"></div>
+</div>
+<script src="assets/js/app.js" defer></script>
+</body>
+</html>
