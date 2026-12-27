@@ -3,12 +3,19 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="مكتبة الحديث النبوي الشريف: تصفح الأحاديث وشروحها وفوائدها وابحث في موسوعة السنة النبوية.">
+  <meta name="description" content="مكتبة عربية لتصفح الأحاديث النبوية وشروحها وفوائدها والبحث فيها بلغات متعددة، بالاعتماد على موسوعة HadeethEnc.">
   <meta name="theme-color" content="#172b4d">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="مكتبة الحديث النبوي الشريف">
+  <meta property="og:description" content="تصفح الأحاديث النبوية وشروحها وفوائدها وابحث في موسوعة السنة النبوية.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preconnect" href="https://hadeethenc.com">
   <title>مكتبة الحديث النبوي الشريف</title>
   <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
+<a class="hl-skip-link" href="#hl-main-content">تجاوز إلى المحتوى</a>
 <div id="webtn-hadith-library" dir="rtl">
   
 
@@ -48,12 +55,12 @@
       <h3 class="hl-side-heading">
         <span class="hl-icon">category</span> تصنيفات الأحاديث
       </h3>
-      <div id="hl-categories" class="hl-category-list">
+      <div id="hl-categories" class="hl-category-list" aria-label="تصنيفات الأحاديث">
         <div class="hl-status"><span class="hl-loading"></span><br>جاري تحميل التصنيفات...</div>
       </div>
     </aside>
 
-    <main class="hl-main">
+    <main class="hl-main" id="hl-main-content" tabindex="-1">
       <div id="hl-home-view">
         <div class="hl-stats">
           <div class="hl-stat">
@@ -77,7 +84,7 @@
             </div>
             <span class="hl-daily-meta" id="hl-daily-date"></span>
           </div>
-          <div id="hl-daily-content">
+          <div id="hl-daily-content" aria-live="polite">
             <div class="hl-status"><span class="hl-loading"></span><br>نبحث لك عن حديث اليوم...</div>
           </div>
         </section>
@@ -103,7 +110,7 @@
             <h2 id="hl-results-title">الأحاديث</h2>
             <span id="hl-results-count" class="hl-daily-meta"></span>
           </div>
-          <div id="hl-results" class="hl-results"></div>
+          <div id="hl-results" class="hl-results" aria-live="polite"></div>
           <div id="hl-pagination" class="hl-pagination"></div>
         </section>
       </div>
@@ -114,7 +121,7 @@
           <span> / </span><button type="button" data-action="back">العودة للنتائج</button>
           <span> / </span><span>تفاصيل الحديث</span>
         </div>
-        <div id="hl-detail-content"></div>
+        <div id="hl-detail-content" aria-live="polite"></div>
       </div>
     </main>
   </div>
